@@ -495,7 +495,10 @@ function recordAttempt(qi, correct){ /* 写入 match_attempts（联机时） */ 
 function saveAttemptRemote(qi, v){ /* 题目下发占位：联机时由服务端统一出题，此处仅记录 */ }
 
 /* ================= INIT ================= */
+if (SUPABASE_CONFIGURED) { const _b = document.getElementById("syncBanner"); if (_b) { _b.className = "banner ok"; _b.textContent = "✅ 联机已配置：Supabase 同步开启，每 1.5 秒轮询，比分 / 题目 / 倒计时 / 聊天三端同步。"; } }
 renderChars();
 if(state.me){ selectedChar=state.me; document.getElementById("selectScreen").classList.add("hidden"); document.getElementById("app").classList.remove("hidden"); renderAll(); }
 if(supabase) setInterval(pollRemote, 1500);
-
+</script>
+</body>
+</html>
