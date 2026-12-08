@@ -161,8 +161,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 const SUPABASE_URL = "https://oqotwcohntgbjurjaxgh.supabase.co"; // TO BE FILLED
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9xb3R3Y29obnRnYmp1cmpheGdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTQyMTYsImV4cCI6MjExMjI3MDIxNn0.6CXzoB4bZlWrUtwoqHAIECLg-4Buxe_Ky4dUWGrAVaI"; // TO BE FILLED
 const SUPABASE_CONFIGURED = SUPABASE_URL.indexOf("YOUR-PROJECT") === -1 && SUPABASE_ANON_KEY.indexOf("YOUR-ANON-KEY") === -1;
-let supabase = null;
-if (SUPABASE_CONFIGURED && window.supabase) { try { supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e){ supabase = null; } }
+let sb = null;
+if (SUPABASE_CONFIGURED && window.supabase) { try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e){ sb = null; } }
 
 /* ================= PLAYERS ================= */
 const PLAYERS = {
@@ -477,28 +477,28 @@ function resetSeason(){ if(!confirm("确定开启新赛季？积分、比分、�
 
 /* ================= SUPABASE SYNC (poll 1.5s) ================= */
 async function syncRemote(){
-  if(!supabase) return;
+  if(!sb) return;
   try{
-    await supabase.from("matches").upsert(state.matches.map(m=>({id:m.id, home:m.home, away:m.away, round:m.round, home_goals:m.hg, away_goals:m.ag, status:m.status, updated_at:new Date().toISOString()})));
-    if(state.chat.length) await supabase.from("chat_messages").upsert(state.chat.slice(-20).map((c,i)=>({player:c.player, text:c.text})));
-    if(state.ballon.voted) await supabase.from("ballon_votes").upsert([{voter:state.me, candidate:state.ballon.voted}]);
+    await sb.from("matches").upsert(state.matches.map(m=>({id:m.id, home:m.home, away:m.away, round:m.round, home_goals:m.hg, away_goals:m.ag, status:m.status, updated_at:new Date().toISOString()})));
+    if(state.chat.length) await sb.from("chat_messages").upsert(state.chat.slice(-20).map((c,i)=>({player:c.player, text:c.text})));
+    if(state.ballon.voted) await sb.from("ballon_votes").upsert([{voter:state.me, candidate:state.ballon.voted}]);
   }catch(e){ /* 离线时静默失败，本机模式继续 */ }
 }
 async function pollRemote(){
-  if(!supabase) return;
+  if(!sb) return;
   try{
-    const {data} = await supabase.from("chat_messages").select("*").order("created_at",{ascending:false}).limit(20);
+    const {data} = await sb.from("chat_messages").select("*").order("created_at",{ascending:false}).limit(20);
     if(data && data.length){ const incoming=data.reverse().map(d=>({player:d.player, text:d.text})); const seen=new Set(state.chat.map(c=>c.player+"|"+c.text)); incoming.forEach(m=>{ if(!seen.has(m.player+"|"+m.text)) state.chat.push(m); }); renderChat(); }
   }catch(e){}
 }
-function recordAttempt(qi, correct){ /* 写入 match_attempts（联机时） */ if(supabase && cur){ supabase.from("match_attempts").insert([{match_id:cur.matchId, player:state.me, q_index:qi, correct:!!correct, goals:correct?(cur.minute>=80?2:1):0}]).then(()=>{}); } }
+function recordAttempt(qi, correct){ /* 写入 match_attempts（联机时） */ if(sb && cur){ sb.from("match_attempts").insert([{match_id:cur.matchId, player:state.me, q_index:qi, correct:!!correct, goals:correct?(cur.minute>=80?2:1):0}]).then(()=>{}); } }
 function saveAttemptRemote(qi, v){ /* 题目下发占位：联机时由服务端统一出题，此处仅记录 */ }
 
 /* ================= INIT ================= */
 if (SUPABASE_CONFIGURED) { const _b = document.getElementById("syncBanner"); if (_b) { _b.className = "banner ok"; _b.textContent = "✅ 联机已配置：Supabase 同步开启，每 1.5 秒轮询，比分 / 题目 / 倒计时 / 聊天三端同步。"; } }
 renderChars();
 if(state.me){ selectedChar=state.me; document.getElementById("selectScreen").classList.add("hidden"); document.getElementById("app").classList.remove("hidden"); renderAll(); }
-if(supabase) setInterval(pollRemote, 1500);
+if(sb) setInterval(pollRemote, 1500);
 </script>
 </body>
 </html>
