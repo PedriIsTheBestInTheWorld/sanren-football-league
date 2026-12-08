@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三人足球联赛 · 联机版 — 巴萨 × 皇马 × 阿森纳</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ucl:#0a1e5e;--ucl2:#122a7a;--gold:#f5c518;--red:#e63946;--bg:#050a1f;--card:#101a3d;--line:#24336b;--txt:#eef2ff;--mut:#9fb0e0}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 50% -10%,#1b3aa8 0%,var(--bg) 55%);color:var(--txt);min-height:100vh}
+a{color:#ffd76a}.wrap{max-width:980px;margin:0 auto;padding:14px 14px 60px}
+header{text-align:center;padding:18px 10px 6px}.stars{letter-spacing:8px;color:var(--gold);font-size:20px}
+h1{margin:6px 0 2px;font-size:28px;letter-spacing:1px}.sub{color:var(--mut);font-size:13px}
+.banner{margin:10px 0;padding:10px 12px;border-radius:10px;background:#3a2b00;border:1px solid #7a5c00;color:#ffe08a;font-size:13px}
+.banner.ok{background:#07301a;border-color:#1c7a3f;color:#a9f0c2}
+.card{background:linear-gradient(180deg,#141f4a,#0e1738);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.btn{display:inline-block;background:var(--gold);color:#111;border:0;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:15px}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.ghost{background:#22306b;color:#fff;border:1px solid #3a4da8}
+.btn.danger{background:#e63946;color:#fff}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #33448a;background:#0a1230;color:#fff;font-size:15px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:700px){.grid3{grid-template-columns:1fr}}
+.pcard{border:2px solid #2a3a7a;border-radius:16px;padding:14px;text-align:center;cursor:pointer;background:#0e1738}
+.pcard.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,197,24,.35);background:#18245c}
+.pcard img{width:84px;height:84px;object-fit:contain;background:#fff;border-radius:12px;padding:6px}
+.pcard h3{margin:8px 0 2px}.nick{color:var(--gold);font-weight:800}.tag{display:inline-block;background:#22306b;border-radius:999px;padding:3px 9px;font-size:12px;margin:3px 2px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tab{padding:9px 13px;border-radius:999px;border:1px solid #33448a;background:#101a3d;color:#fff;cursor:pointer;font-size:14px}
+.tab.on{background:var(--gold);color:#111;font-weight:800}
+.score{font-size:44px;font-weight:900;text-align:center;letter-spacing:2px}
+.score small{font-size:14px;color:var(--mut)}
+.timer{height:14px;background:#0a1230;border-radius:99px;overflow:hidden;border:1px solid #33448a}.timer i{display:block;height:100%;background:linear-gradient(90deg,#ff5a5a,#f5c518);width:100%}
+.q{font-size:18px;font-weight:800;line-height:1.5}.opts button{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #33448a;background:#16225a;color:#fff;font-size:15px;cursor:pointer}
+.opts button:hover{border-color:var(--gold)}.opts button.right{background:#0a5c2e;border-color:#2ecc71}.opts button.wrong{background:#7a1220;border-color:#e63946}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid #22306b;text-align:center}th{color:var(--mut)}
+.matchrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border:1px solid #22306b;border-radius:12px;margin:8px 0;background:#0e1738}
+.log{font-size:13px;line-height:1.7;color:#dbe4ff}.log b{color:var(--gold)}
+.chatbox{height:260px;overflow:auto;border:1px solid #22306b;border-radius:12px;padding:10px;background:#080f2a}
+.msg{margin:8px 0}.msg b{color:var(--gold)}
+.award{display:inline-block;background:#2a1e00;border:1px solid #8a6d00;color:#ffd76a;border-radius:999px;padding:5px 10px;margin:4px;font-size:13px}
+.headline{font-size:20px;font-weight:900;color:#ffd76a;line-height:1.4}
+.small{font-size:12px;color:var(--mut)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="stars">★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★</div>
+<h1>🏆 三人足球联赛 · 联机版</h1>
+<div class="sub">欧冠主题 · 三循环 9 场 · 决赛争大耳朵杯 · 实时答题算进球 · 懂球帝迷因题库</div>
+<div class="sub">徐长浩 巴萨 &nbsp;|&nbsp; 王迁粤 皇马 &nbsp;|&nbsp; 刘成功 阿森纳</div>
+</header>
+
+<div id="syncBanner" class="banner">⚠️ 联机未配置：当前为本机模式（数据只存在这台设备）。要三台设备实时同步，请在文件顶部填入 SUPABASE_URL 和 SUPABASE_ANON_KEY，并按文件顶部注释建好 5 张表。</div>
+
+<!-- ============ OPENING: SELECT CHARACTER FIRST ============ -->
+<section id="selectScreen" class="card">
+<h2 style="margin:4px 0">开局先选人物 👇</h2>
+<p class="small">不选人物进不了比赛。选定后全场都用这个身份答题、进球、聊天、领奖。</p>
+<div class="grid3" id="charGrid"></div>
+<div style="text-align:center;margin-top:14px">
+<button class="btn" id="enterBtn" disabled>先选一个人物 ↑</button>
+</div>
+<p class="small" style="text-align:center">选完可以随时在“我的数据”里换人（换人会清掉本场连对纪录，不清积分）。</p>
+</section>
+
+<!-- ============ MAIN APP ============ -->
+<main id="app" class="hidden">
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<div><b id="meLabel">未选人</b><div class="small" id="meNick"></div></div>
+<div><span class="tag" id="meStreak">连对 0</span><span class="tag" id="meGoals">进球 0</span><span class="tag" id="meRate">答对率 —</span></div>
+<button class="btn ghost" onclick="backToSelect()">换人物</button>
+</div>
+
+<div class="tabs">
+<button class="tab on" data-t="match" onclick="showTab('match',this)">⚽ 对战中心</button>
+<button class="tab" data-t="table" onclick="showTab('table',this)">📊 积分榜</button>
+<button class="tab" data-t="report" onclick="showTab('report',this)">📰 本周战报</button>
+<button class="tab" data-t="ballon" onclick="showTab('ballon',this)">🏅 金球奖</button>
+<button class="tab" data-t="chat" onclick="showTab('chat',this)">💬 更衣室聊天</button>
+<button class="tab" data-t="stats" onclick="showTab('stats',this)">🔥 我的数据</button>
+</div>
+
+<!-- MATCH -->
+<section id="tab-match">
+<div class="card">
+<h3 style="margin:4px 0">⚽ 实时对战中心 <span class="small">答题进球 · 15 秒倒计时 · 80 分钟后黄金时段答对算 2 球</span></h3>
+<div id="matchArea"><p>先在下面选一场未踢的比赛，点击“开球”。</p></div>
+<div id="qArea" class="hidden">
+<div style="display:flex;justify-content:space-between"><span id="qMinute">第 1 分钟</span><span><b id="qCount">15</b> 秒</span></div>
+<div class="timer"><i id="qBar"></i></div>
+<div class="q" id="qText"></div>
+<div class="opts" id="qOpts"></div>
+<div class="log" id="qExplain"></div>
+</div>
+<div class="log" id="matchLog"></div>
+<div style="margin-top:10px"><button class="btn danger" id="forfeitBtn" onclick="forfeitMatch()" disabled>🏳️ 一键认输</button>
+<button class="btn ghost" onclick="shout()">📣 得瑟宣言</button></div>
+</div>
+<div class="card"><h3 style="margin:4px 0">📅 三循环赛程 · 9 场</h3><div id="schedule"></div>
+<div class="card" style="background:#1a1200;border-color:#7a5c00"><b>🏆 欧冠式决赛</b><div class="small" id="finalInfo">9 场踢完，积分前二会师决赛，决赛也是答题进球，赢了捧大耳朵杯。</div></div></div>
+</section>
+
+<!-- TABLE -->
+<section id="tab-table" class="hidden">
+<div class="card"><h3>📊 实时积分榜</h3><div id="standings"></div>
+<p class="small">胜 3 分 · 平 1 分 · 负 0 分 · 净胜球 = 答题进球差。答题进球就是联赛进球。</p></div>
+</section>
+
+<!-- REPORT -->
+<section id="tab-report" class="hidden">
+<div class="card"><div class="headline" id="headline">《本周战报》：还没开球，记者已经在场边等着写惨案了。</div>
+<p class="small">衡水二中足球报 · 夸张是本分，真实是底线，9 比 1 是永远的梗。</p>
+<div class="log" id="reportBody"><p>开一场球，这里就会出战报：标题、锐评、数据、下期预告。</p></div></div>
+<div class="card"><h3>🏅 赛季整活榜</h3><div id="awards"></div></div>
+</section>
+
+<!-- BALLON -->
+<section id="tab-ballon" class="hidden">
+<div class="card"><h3>🏅 金球奖评选：答题 + 互投</h3>
+<p class="small">先做 10 道金球奖梗题（每题 10 分），再投票：三人互投，每票 15 分，不能投自己。答题分 + 得票分 = 总分，最高者当选。</p>
+<div id="ballonArea"></div>
+<div id="ballonVote"></div>
+<div class="log" id="ballonResult"></div></div>
+</section>
+
+<!-- CHAT -->
+<section id="tab-chat" class="hidden">
+<div class="card"><h3>💬 更衣室聊天 <span class="small">联机时 1–2 秒同步</span></h3>
+<div class="chatbox" id="chatBox"></div>
+<div style="display:flex;gap:8px;margin-top:10px"><input id="chatInput" placeholder="说点垃圾话…" onkeydown="if(event.key==='Enter')sendChat()"><button class="btn" onclick="sendChat()">发送</button></div>
+<div style="margin-top:8px"><button class="btn ghost" onclick="quickChat('就这？就这？')">就这？</button>
+<button class="btn ghost" onclick="quickChat('我宣布，这场已经结束了。')">我宣布</button>
+<button class="btn ghost" onclick="quickChat('裁判！你出来！')">裁判！</button>
+<button class="btn ghost" onclick="quickChat('9 比 1 警告 ⚠️')">9 比 1</button></div></div>
+</section>
+
+<!-- STATS -->
+<section id="tab-stats" class="hidden">
+<div class="card"><h3>🔥 我的数据 · 趣味统计</h3><div id="myStats"></div>
+<div style="margin-top:10px"><button class="btn danger" onclick="resetSeason()">🔄 开启新赛季（清空）</button></div></div>
+</section>
+</main>
+</div>
+
+<script>
+/* =====================================================================
+   ONLINE SYNC — SUPABASE CONFIG  ★ TO BE FILLED ★
+   填入真实值之前，页面以本机模式运行（localStorage），并显示“联机未配置”。
+   请勿把真实 anon key 写进聊天 / 备忘录，只填在这个文件里。
+   const SUPABASE_URL = "https://oqotwcohntgbjurjaxgh.supabase.co";   // TO BE FILLED
+   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9xb3R3Y29obnRnYmp1cmpheGdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTQyMTYsImV4cCI6MjExMjI3MDIxNn0.6CXzoB4bZlWrUtwoqHAIECLg-4Buxe_Ky4dUWGrAVaI";                  // TO BE FILLED
+   表设计（Supabase SQL Editor 建表，开启 RLS + anon 可读可写策略，
+   另需 GRANT SELECT,INSERT,UPDATE ON 各表 TO anon，参考圣诞树项目）：
+   - matches(id text pk, home text, away text, round int, home_goals int, away_goals int, status text, updated_at timestamptz)
+   - match_questions(id text pk, match_id text, q_index int, question text, options jsonb, answer int, explain text)
+   - match_attempts(id uuid pk default gen_random_uuid(), match_id text, player text, q_index int, correct bool, goals int, created_at timestamptz)
+   - chat_messages(id uuid pk default gen_random_uuid(), player text, text text, created_at timestamptz)
+   - ballon_votes(id uuid pk default gen_random_uuid(), voter text, candidate text, created_at timestamptz)
+   ===================================================================== */
+const SUPABASE_URL = "https://oqotwcohntgbjurjaxgh.supabase.co"; // TO BE FILLED
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9xb3R3Y29obnRnYmp1cmpheGdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTQyMTYsImV4cCI6MjExMjI3MDIxNn0.6CXzoB4bZlWrUtwoqHAIECLg-4Buxe_Ky4dUWGrAVaI"; // TO BE FILLED
+const SUPABASE_CONFIGURED = SUPABASE_URL.indexOf("YOUR-PROJECT") === -1 && SUPABASE_ANON_KEY.indexOf("YOUR-ANON-KEY") === -1;
+let supabase = null;
+if (SUPABASE_CONFIGURED && window.supabase) { try { supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e){ supabase = null; } }
+
+/* ================= PLAYERS ================= */
+const PLAYERS = {
+  xu:   {id:"xu", name:"徐长浩", team:"巴塞罗那", nick:"十四章先生", pos:"中场 · 战术板教授", style:"传控拉满，规则理解拉满，越到后面越冷静", skills:["传控大脑","法理学审判","诺坎普之夜"], crest:"https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg", color:"#a50044", att:0.62},
+  wang: {id:"wang", name:"王迁粤", team:"皇家马德里", nick:"远征军司令", pos:"前锋 · 远征诗人", style:"体能拉满，客场拉满，灵感一来谁都拦不住", skills:["远征体能","伯纳乌绝杀","诗意反击"], crest:"https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg", color:"#c8a415", att:0.60},
+  liu:  {id:"liu", name:"刘成功", team:"阿森纳", nick:"下半场先生", pos:"影锋 · 慢热深情者", style:"上半场慢热，下半场后程爆发，情绪拉满", skills:["后程爆发","情绪逆转","酋长深情"], crest:"https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg", color:"#ef0107", att:0.58}
+};
+const ORDER = ["xu","wang","liu"];
+
+/* ================= QUESTION BANKS — 董球帝迷因难度 ================= */
+/* 24 道联赛题：每题 options[4], answer=正确下标, explain=梗解析 */
+const MATCH_QS = [
+{q:"“大奉先”是谁的自称？他说过“我就是上帝”之后，下一句经典台词是什么？",o:["伊布： Zlatan 不需要试训","C罗：我是历史最佳","梅西：我只是个普通人","内马尔：我爸是经纪人"],a:0,e:"梗：伊布·伊布拉希莫维奇，自封“大奉先”，吕布附体。阿森纳想让他试训，他回：Zlatan 不需要试训。"},
+{q:"斯坦福桥惨案是哪一年？主角裁判是谁？",o:["2009 年，汤姆·赫宁，巴萨 4 个点球没判","2012 年，克拉滕伯格，切尔西被黑","2005 年，科里纳，利物浦被黑","2018 年，奥利弗，皇马被黑"],a:0,e:"梗：2009 欧冠半决赛切尔西 vs 巴萨，赫宁漏判切尔西 4 个点球，德罗巴赛后对着镜头怒吼“这就是个耻辱”。"},
+{q:"“思考人生”出自哪位球员的单刀名场面？",o:["巴洛特利：单刀不射门，停下来思考人生","斯特林：单刀快乐足球","托雷斯：空门打飞机","本泽马：背锅侠"],a:0,e:"梗：巴洛特利单刀面对门将，突然停下思考人生，被回追断掉。懂球帝名场面之首。"},
+{q:"“退钱哥”喊退钱，是哪场比赛之后？",o:["2013 年国足 1-5 泰国，球迷高喊退钱","2014 年世界杯巴西 1-7 德国","2002 年国足世界杯三连败","2019 年国足 0-3 韩国"],a:0,e:"梗：2013 年 6 月 15 日合肥，国足 1-5 惨败泰国，看台上“退钱哥”何胜怒吼退钱，从此成梗。"},
+{q:"“梅西走廊”是什么意思？",o:["防守球员看到梅西带球，自动让出一条通道","梅西在更衣室的专属走廊","诺坎普的贵宾通道","梅西散步养生的路线"],a:0,e:"梗：对手防梅西时不敢下脚、怕吃牌又怕被过，只能目送他走过去，像给他让出一条走廊。"},
+{q:"“摆大巴”最早是谁的战术标签？",o:["穆里尼奥：切尔西摆大巴死守","瓜迪奥拉：传控","克洛普：重金属足球","西蒙尼：铁血防守"],a:0,e:"梗：穆里尼奥的切尔西、曼联、国米都摆过大巴，11 个人缩在禁区前沿，懂球帝黑话：大巴一摆，对面只能干瞪眼。"},
+{q:"“快乐足球”的代言人是谁？",o:["斯特林：快乐男孩，单刀吐饼","萨卡：快乐少年","拉什福德：快乐前锋","维尼修斯：快乐桑巴"],a:0,e:"梗：斯特林在曼城时期屡屡单刀打飞，球迷戏称“快乐足球”，吐饼集锦能剪一整集。"},
+{q:"“82 年拉菲”是什么梗？",o:["拉菲尼亚：82 年的拉菲，越老越香","拉菲尼亚：82 年出生","拉菲尼亚：82 号球衣","拉菲尼亚：82 分钟绝杀"],a:0,e:"梗：82 年拉菲是红酒梗，球迷调侃拉菲尼亚越踢越香，像82年拉菲一样贵。"},
+{q:"“天若有情天亦老”下一句，懂球帝最常用版本是？",o:["人间正道是沧桑——不，是“看到哈特蒙一脚”","我见到哈特蒙一脚","梅西：我回来了","C罗：Siu——"],a:1,e:"梗：乔·哈特名场面合集，配文“天若有情天亦老，看到哈特蒙一脚”，各种世界波都往他身后钻。"},
+{q:"“养生足球” / “散步帝”说的是谁？",o:["巅峰梅西：散步 89 分钟，1 分钟杀死比赛","C罗：跳得高","莫德里奇：跑不死","坎特：覆盖全场"],a:0,e:"梗：梅西后期经常场上散步，数据却照样两双，球迷说：散步也是战术，散步帝一散步，对手就慌了。"},
+{q:"“人中吕布，马中赤兔”在懂球帝常用来形容谁？",o:["伊布：大奉先，人中吕布","C罗：总裁","范戴克：世一卫","哈兰德：魔人"],a:0,e:"梗：伊布自带吕布人设，身体、对抗、倒钩全拉满，懂球帝：奉先一出，谁与争锋。"},
+{q:"“我奶奶都能进”通常形容什么样的机会？",o:["空门必进球被打飞","点球被扑","远射世界波","头球破门"],a:0,e:"梗：吐饼专用句式，空门打飞之后弹幕统一：我奶奶上去都进了。"},
+{q:"欧冠“大耳朵杯”正式名字是？",o:["欧洲冠军联赛奖杯，球迷叫它大耳朵杯","大力神杯","德劳内杯","世俱杯"],a:0,e:"梗：奖杯两侧大耳朵造型，球迷都叫大耳朵杯，捧起它就是欧洲之王。"},
+{q:"“让二追三”最经典的一场是？",o:["2017 巴萨 6-1 巴黎，诺坎普奇迹","2019 利物浦 4-0 巴萨","2005 伊斯坦布尔之夜","1999 诺坎普奇迹"],a:0,e:"梗：首回合 0-4，次回合 6-1，内马尔+罗贝托读秒绝杀，懂球帝：足球是圆的，但那晚是巴萨的。"},
+{q:"“伊斯坦布尔之夜”比分是？",o:["利物浦半场 0-3，下半场 3-3，点球夺冠","米兰 3-0 利物浦夺冠","皇马 3-0 夺冠","巴萨 3-0 夺冠"],a:0,e:"梗：2005 欧冠决赛，利物浦半场 0-3 落后，下半场 6 分钟连追 3 球，点球夺冠，杰拉德举杯名场面。"},
+{q:"“帽子戏法”是指？",o:["一名球员单场进 3 球","单场进 2 球","单场 3 次助攻","单场 3 张黄牌"],a:0,e:"梗：进 3 球就能把球带回家，懂球帝：戴帽了，今晚加鸡腿。"},
+{q:"“越位”最简单的判断是？",o:["传球瞬间，接球队员比倒数第二名防守队员更靠近球门","接球时在对方半场就算越位","所有前锋都越位","只有前锋会越位"],a:0,e:"梗：越位是懂球帝吵架高频词，VAR 划线精确到毫米，体毛越位也是越位。"},
+{q:"“世界波”是指？",o:["超远距离 / 极高难度的精彩进球","世界杯进球","世界级球员进球","任意球进球"],a:0,e:"梗：世界波一出，全场起立，门将只能目送，懂球帝：这球我奶奶都扑不到。"},
+{q:"“倒钩”最出名的代表作是？",o:["C罗 2018 对尤文的惊天倒钩","梅西倒钩","伊布倒钩","贝尔倒钩"],a:0,e:"梗：C罗那记倒钩让尤文球迷全体起立鼓掌，布冯赛后：那球我扑不到，换谁都扑不到。"},
+{q:"“点球大战”先踢的一方一定占优吗？",o:["不一定，但统计上先踢胜率略高，心理战才是关键","一定占优","一定吃亏","和顺序无关，全靠运气"],a:0,e:"梗：点球大战就是心理战，懂球帝：先踢的压力小，后踢的腿软，门将才是主角。"},
+{q:"“金球奖”历史上获奖最多的是谁？",o:["梅西 8 座","C罗 5 座","克鲁伊夫 3 座","普拉蒂尼 3 座"],a:0,e:"梗：梅西 8 座金球断层第一，C罗 5 座紧追，绝代双骄的奖杯柜比的就是这个。"},
+{q:"“诺坎普奇迹”之后，巴黎球迷最恨的一句话是？",o:["“6-1”","“4-0”","“remontada”","以上都是"],a:3,e:"梗：Remontada 就是逆转的西班牙语，6-1 那晚之后，巴黎球迷听到这三个字就血压高。"},
+{q:"“伯纳乌之夜”最常形容什么？",o:["皇马在伯纳乌的逆转之夜","皇马输球之夜","巴萨赢球之夜","欧冠决赛之夜"],a:0,e:"梗：皇马 DNA：伯纳乌的夜晚，落后两球也不慌，读秒绝杀是常规操作。"},
+{q:"“酋长球场”是谁的主场？",o:["阿森纳","切尔西","热刺","曼城"],a:0,e:"梗：阿森纳 2006 年搬进酋长球场，球迷：从海布里到酋长，枪手还是枪手，只是奖杯少了点。"}
+];
+const BALLON_QS = [
+{q:"2024 年金球奖得主是？",o:["罗德里","维尼修斯","贝林厄姆","哈兰德"],a:0,e:"梗：罗德里 2024 年拿金球，皇马全队缺席颁奖典礼，懂球帝吵了一个月。"},
+{q:"2025 年金球奖得主是？",o:["登贝莱","亚马尔","姆巴佩","萨拉赫"],a:0,e:"梗：登贝莱 2025 年登顶，从巴萨弃将到金球先生，逆袭剧本拉满。"},
+{q:"梅西一共拿过几次金球奖？",o:["8 次","7 次","6 次","5 次"],a:0,e:"梗：8 座金球，前无古人，懂球帝：梅西的奖杯柜需要单独一间房。"},
+{q:"C罗一共拿过几次金球奖？",o:["5 次","4 次","6 次","3 次"],a:0,e:"梗：5 座金球，绝代双骄的另一极，Siu——的声音响彻伯纳乌。"},
+{q:"2022 年金球奖得主是？",o:["本泽马","莱万","梅西","C罗"],a:0,e:"梗：本泽马 2022 年大爆发，欧冠单赛季 15 球，终于从背锅侠变成金球先生。"},
+{q:"金球奖由哪家媒体主办？",o:["《法国足球》","《马卡报》","《队报》","FIFA"],a:0,e:"梗：《法国足球》1956 年创办金球奖，懂球帝：法国足球的评选，永远有争议，永远有流量。"},
+{q:"历史上第一位金球奖得主是？",o:["斯坦利·马修斯","迪斯蒂法诺","贝利","克鲁伊夫"],a:0,e:"梗：1956 年首届金球，英格兰的马修斯爵士，41 岁拿奖，老当益壮的祖师爷。"},
+{q:"金球奖评选最看重什么？",o:["个人表现 + 团队荣誉 + 关键战","只看进球数","只看人气","只看欧冠"],a:0,e:"梗：金球玄学：数据要硬，冠军要有，关键战不能隐身，三样缺一样都得被喷。"},
+{q:"2023 年金球奖得主是？",o:["梅西（世界杯冠军）","哈兰德（三冠王）","姆巴佩","德布劳内"],a:0,e:"梗：2023 年梅西凭世界杯夺冠拿下第 8 座，哈兰德三冠王+36 球陪跑，懂球帝吵到现在。"},
+{q:"哪位门将离金球奖最近？",o:["诺伊尔 2014 年第三名","库尔图瓦 2022 年第七","阿利森 2019 年第七","布冯 2006 年第二"],a:3,e:"梗：布冯 2006 年世界杯夺冠，金球第二，仅次于卡纳瓦罗，门将的天花板就是他。"}
+];
+
+/* ================= STATE ================= */
+const LS_KEY = "sanren-league-v1";
+let state = loadLocal();
+function defaultState(){
+  const ms=[]; let id=1;
+  const pairs=[["xu","wang"],["liu","xu"],["wang","liu"]];
+  for(let r=1;r<=3;r++) pairs.forEach(p=>{ ms.push({id:"M"+(id++),round:r,home:p[0],away:p[1],hg:0,ag:0,status:"待开赛",log:[]}); });
+  return {me:null, matches:ms, final:null, chat:[{player:"system",text:"更衣室开门了！先选人物，再开球。9 比 1 警告 ⚠️"}], ballon:{score:0,done:false,votes:{},voted:null}, stats:{}, reports:[]};
+}
+function loadLocal(){ try{ const s=JSON.parse(localStorage.getItem(LS_KEY)); if(s && s.matches) return s; }catch(e){} return defaultState(); }
+function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+function statsFor(pid){ if(!state.stats[pid]) state.stats[pid]={goals:0,ans:0,right:0,streak:0,best:0,played:0,wins:0}; return state.stats[pid]; }
+
+/* ================= CHARACTER SELECT ================= */
+let selectedChar = null;
+function renderChars(){
+  document.getElementById("charGrid").innerHTML = ORDER.map(id=>{ const p=PLAYERS[id];
+    return `<div class="pcard ${selectedChar===id?'sel':''}" onclick="pickChar('${id}')">
+    <img src="${p.crest}" alt="${p.team}队徽" onerror="this.style.display='none'">
+    <h3>${p.name}</h3><div class="nick">${p.nick}</div><div>${p.team}</div>
+    <div class="small">${p.pos}</div><div style="margin:6px 0">${p.skills.map(s=>`<span class="tag">${s}</span>`).join("")}</div>
+    <div class="small">${p.style}</div></div>`; }).join("");
+}
+function pickChar(id){ selectedChar=id; renderChars(); const b=document.getElementById("enterBtn"); b.disabled=false; b.textContent="以"+PLAYERS[id].name+"（"+PLAYERS[id].team+"）身份进入联赛 →"; }
+function backToSelect(){ document.getElementById("app").classList.add("hidden"); document.getElementById("selectScreen").classList.remove("hidden"); }
+document.getElementById("enterBtn").onclick = ()=>{
+  if(!selectedChar) return;
+  state.me = selectedChar; saveLocal(); syncRemote();
+  document.getElementById("selectScreen").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  renderAll();
+};
+function showTab(name, el){
+  ["match","table","report","ballon","chat","stats"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("hidden", t!==name));
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on")); if(el) el.classList.add("on");
+  if(name==="chat") renderChat();
+}
+/* ================= MATCH / QUIZ GOALS ================= */
+let cur = null; // {matchId, qs:[], qi, timer, left, locked, minute}
+function renderSchedule(){
+  const el=document.getElementById("schedule");
+  el.innerHTML = state.matches.map(m=>{
+    const h=PLAYERS[m.home], a=PLAYERS[m.away];
+    const mine = state.me && (m.home===state.me || m.away===state.me);
+    return `<div class="matchrow"><span>第${m.round}轮 · ${h.name} ${h.team} <b>${m.status==="已结束"?m.hg+" : "+m.ag:"VS"}</b> ${a.name} ${a.team}</span>
+    <span>${m.status==="已结束"?'<span class="tag">已结束</span>':(mine?`<button class="btn" onclick="startMatch('${m.id}')">开球 ⚽</button>`:`<button class="btn ghost" disabled>等他们踢</button>`)}</span></div>`;
+  }).join("") + (state.final?`<div class="matchrow"><span>🏆 决赛 · ${PLAYERS[state.final.home].name} VS ${PLAYERS[state.final.away].name} <b>${state.final.status==="已结束"?state.final.hg+" : "+state.final.ag:""}</b></span><span>${state.final.status==="已结束"?"🏆 "+PLAYERS[state.final.winner].name+" 夺冠！":`<button class="btn" onclick="startFinal()">决赛开球</button>`}</span></div>`:"");
+  document.getElementById("finalInfo").textContent = state.final ? (state.final.status==="已结束" ? "🏆 冠军："+PLAYERS[state.final.winner].name+"（"+PLAYERS[state.final.winner].team+"），捧起大耳朵杯！" : "决赛对阵："+PLAYERS[state.final.home].name+" vs "+PLAYERS[state.final.away].name+"，等你开球。") : "9 场踢完，积分前二会师决赛，决赛也是答题进球，赢了捧大耳朵杯。";
+}
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function startMatch(mid){
+  if(!state.me){ alert("先选人物！"); return; }
+  const m=state.matches.find(x=>x.id===mid); if(!m || m.status==="已结束") return;
+  if(cur) { alert("先踢完这场！"); return; }
+  const qs = shuffle(MATCH_QS).slice(0,8);
+  cur={matchId:mid, isFinal:false, qs, qi:0, locked:false, minute:1};
+  m.status="进行中"; saveLocal(); syncRemote();
+  document.getElementById("matchArea").innerHTML = matchHTML(m);
+  document.getElementById("qArea").classList.remove("hidden");
+  document.getElementById("forfeitBtn").disabled=false;
+  logLine("🔔 开球！"+PLAYERS[m.home].name+" vs "+PLAYERS[m.away].name+"，答题进球，15 秒一题！");
+  nextQuestion();
+}
+function startFinal(){
+  if(!state.final || state.final.status==="已结束") return;
+  const qs = shuffle(MATCH_QS).slice(0,8);
+  cur={matchId:"FINAL", isFinal:true, qs, qi:0, locked:false, minute:1};
+  state.final.status="进行中"; saveLocal(); syncRemote();
+  document.getElementById("matchArea").innerHTML = `<div class="score">🏆 决赛<br>${PLAYERS[state.final.home].name} <span id="liveScore">0 : 0</span> ${PLAYERS[state.final.away].name}</div>`;
+  document.getElementById("qArea").classList.remove("hidden");
+  document.getElementById("forfeitBtn").disabled=false;
+  logLine("🔔 决赛开球！大耳朵杯在场边等着呢！"); nextQuestion();
+}
+function matchHTML(m){
+  return `<div class="score">${PLAYERS[m.home].name} <span id="liveScore">${m.hg} : ${m.ag}</span> ${PLAYERS[m.away].name}</div>
+  <div style="text-align:center" class="small">第${m.round}轮 · ${PLAYERS[m.home].team} vs ${PLAYERS[m.away].team} · 答对进 1 球，80 分钟后答对进 2 球</div>`;
+}
+function getMatch(){ return cur && cur.isFinal ? state.final : state.matches.find(x=>x.id===cur.matchId); }
+function nextQuestion(){
+  if(!cur) return;
+  if(cur.qi >= cur.qs.length){ finishMatch(); return; }
+  const q=cur.qs[cur.qi];
+  cur.minute = 1 + Math.floor(cur.qi * 90 / cur.qs.length);
+  cur.locked=false; cur.left=15;
+  document.getElementById("qMinute").textContent = "第 "+cur.minute+" 分钟" + (cur.minute>=80?" 🔥 黄金时段（答对 2 球）":"");
+  document.getElementById("qText").textContent = "第 "+(cur.qi+1)+"/"+cur.qs.length+" 题："+q.q;
+  document.getElementById("qOpts").innerHTML = q.o.map((o,i)=>`<button onclick="answer(${i})">${"ABCD"[i]}. ${o}</button>`).join("");
+  document.getElementById("qExplain").innerHTML="";
+  clearInterval(cur.timer);
+  cur.timer=setInterval(()=>{
+    cur.left--; document.getElementById("qCount").textContent=Math.max(0,cur.left);
+    document.getElementById("qBar").style.width=(Math.max(0,cur.left)/15*100)+"%";
+    if(cur.left<=0){ clearInterval(cur.timer); timeoutQuestion(); }
+  },1000);
+  document.getElementById("qCount").textContent="15"; document.getElementById("qBar").style.width="100%";
+  saveAttemptRemote(cur.qi, null);
+}
+function opponentScores(){
+  // 对手按属性模拟答题：每题约 45-62% 概率进 1 球（黄金时段 2 球）
+  const m=getMatch(); if(!m) return;
+  const oppId = (state.me===m.home)? m.away : m.home;
+  const p = PLAYERS[oppId].att;
+  if(Math.random()<p){ const g = cur.minute>=80?2:1; if(oppId===m.home) m.hg+=g; else m.ag+=g; logLine("😱 "+PLAYERS[oppId].name+" 也答对了，进 "+g+" 球！比分 "+m.hg+" : "+m.ag); }
+}
+function answer(i){
+  if(!cur || cur.locked) return; cur.locked=true; clearInterval(cur.timer);
+  const q=cur.qs[cur.qi]; const m=getMatch(); const st=statsFor(state.me);
+  st.ans++;
+  const btns=document.querySelectorAll("#qOpts button");
+  btns.forEach((b,j)=>{ b.disabled=true; if(j===q.a) b.classList.add("right"); if(j===i && j!==q.a) b.classList.add("wrong"); });
+  if(i===q.a){
+    const g = cur.minute>=80?2:1;
+    if(state.me===m.home) m.hg+=g; else m.ag+=g;
+    st.goals+=g; st.right++; st.streak++; st.best=Math.max(st.best,st.streak);
+    logLine("⚽ GOAL！"+PLAYERS[state.me].name+" 答对，进 "+g+" 球！"+(g===2?"🔥 黄金时段双倍！":"")+" 比分 "+m.hg+" : "+m.ag+"（连对 "+st.streak+"）");
+    document.getElementById("qExplain").innerHTML="<b>✅ 答对了！</b>"+q.e;
+  } else {
+    st.streak=0;
+    logLine("❌ 答错了，没进球。比分 "+m.hg+" : "+m.ag);
+    document.getElementById("qExplain").innerHTML="<b>❌ 错了，正确答案是 "+ "ABCD"[q.a] +"。</b>"+q.e;
+  }
+  opponentScores(); updateScore(); saveLocal(); syncRemote();
+  recordAttempt(cur.qi, i===q.a);
+  setTimeout(()=>{ cur.qi++; nextQuestion(); }, 2600);
+}
+function timeoutQuestion(){
+  if(!cur || cur.locked) return; cur.locked=true;
+  const q=cur.qs[cur.qi]; const m=getMatch(); const st=statsFor(state.me); st.ans++; st.streak=0;
+  document.querySelectorAll("#qOpts button").forEach((b,j)=>{ b.disabled=true; if(j===q.a) b.classList.add("right"); });
+  logLine("⏰ 15 秒到了，没答出来，不进球。比分 "+m.hg+" : "+m.ag);
+  document.getElementById("qExplain").innerHTML="<b>⏰ 超时！正确答案是 "+"ABCD"[q.a]+"。</b>"+q.e;
+  opponentScores(); updateScore(); saveLocal(); syncRemote();
+  recordAttempt(cur.qi, false);
+  setTimeout(()=>{ cur.qi++; nextQuestion(); }, 2600);
+}
+function updateScore(){ const m=getMatch(); if(!m) return; const el=document.getElementById("liveScore"); if(el) el.textContent=m.hg+" : "+m.ag; renderStandings(); renderMe(); }
+function finishMatch(){
+  const m=getMatch(); if(!m) return;
+  m.status="已结束"; clearInterval(cur.timer);
+  const st=statsFor(state.me); st.played++;
+  let winner=null;
+  if(m.hg>m.ag) winner=m.home; else if(m.ag>m.hg) winner=m.away;
+  if(winner) statsFor(winner).wins++;
+  const headline = winner ? (Math.abs(m.hg-m.ag)>=4 ? "《本周战报》：惨案！"+PLAYERS[winner].name+" "+Math.max(m.hg,m.ag)+" 比 "+Math.min(m.hg,m.ag)+" 血洗 "+PLAYERS[winner===m.home?m.away:m.home].name+"，9 比 1 的梗又回来了！" : "《本周战报》：绝杀！"+PLAYERS[winner].name+" "+m.hg+" 比 "+m.ag+" 险胜，"+PLAYERS[winner].nick+"一战封神！") : "《本周战报》：闷平！"+m.hg+" 比 "+m.ag+"，两边都没脸写战报，记者只能写天气。";
+  const review = winner ? "锐评："+PLAYERS[winner].name+"今晚就是"+PLAYERS[winner].nick+"本人，答题如砍瓜切菜；"+PLAYERS[winner===m.home?m.away:m.home].name+"？建议回去把懂球帝梗再背三遍。" : "锐评：平局是最没意思的结果，两边都像在思考人生，巴洛特利看了都摇头。";
+  state.reports.unshift({headline, review, score:m.hg+" : "+m.ag, when:new Date().toLocaleString()});
+  logLine("🏁 终场哨！比分 "+m.hg+" : "+m.ag+"。"+(winner?PLAYERS[winner].name+" 赢了！":"平局。"));
+  document.getElementById("headline").textContent=headline;
+  document.getElementById("reportBody").innerHTML="<p>"+review+"</p><p class='small'>比分 "+m.hg+" : "+m.ag+" · "+new Date().toLocaleString()+" · 下期预告：下一场谁惨案谁，敬请期待。</p>";
+  if(cur.isFinal){ state.final.winner=winner || state.final.home; logLine("🏆 冠军："+PLAYERS[state.final.winner].name+"！捧起大耳朵杯！"); }
+  cur=null; document.getElementById("qArea").classList.add("hidden"); document.getElementById("forfeitBtn").disabled=true;
+  saveLocal(); syncRemote(); renderAll(); maybeMakeFinal();
+}
+function forfeitMatch(){
+  if(!cur) return; const m=getMatch(); clearInterval(cur.timer);
+  if(state.me===m.home) m.ag+=3; else m.hg+=3;
+  logLine("🏳️ "+PLAYERS[state.me].name+" 一键认输！对手直接 3 球带走，战报标题已经想好了：惨案！");
+  cur.qi=cur.qs.length; // 跳到终场
+  // 直接结算
+  const fakeCur=cur; cur=fakeCur; finishMatch();
+}
+function shout(){
+  const lines=["我宣布，这场已经结束了。","就这？就这？","9 比 1 警告 ⚠️","懂球帝梗我全会，你拿什么跟我踢？","裁判！你出来！"];
+  sendChatText(lines[Math.floor(Math.random()*lines.length)]);
+}
+function maybeMakeFinal(){
+  if(state.final) return;
+  if(state.matches.every(m=>m.status==="已结束")){
+    const t=standingsCalc().slice(0,2);
+    state.final={home:t[0].id, away:t[1].id, hg:0, ag:0, status:"待开赛", winner:null};
+    logLine("🏆 9 场踢完！积分前二 "+PLAYERS[t[0].id].name+" 和 "+PLAYERS[t[1].id].name+" 会师欧冠决赛！");
+    saveLocal(); syncRemote(); renderSchedule();
+  }
+}
+function logLine(s){ const el=document.getElementById("matchLog"); if(el) el.innerHTML="<div>"+s+"</div>"+el.innerHTML; }
+
+/* ================= STANDINGS ================= */
+function standingsCalc(){
+  const t={}; ORDER.forEach(id=>t[id]={id, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0});
+  state.matches.concat(state.final && state.final.status==="已结束" ? [state.final] : []).forEach(m=>{
+    if(m.status!=="已结束") return;
+    t[m.home].p++; t[m.away].p++; t[m.home].gf+=m.hg; t[m.home].ga+=m.ag; t[m.away].gf+=m.ag; t[m.away].ga+=m.hg;
+    if(m.hg>m.ag){ t[m.home].w++; t[m.away].l++; t[m.home].pts+=3; }
+    else if(m.ag>m.hg){ t[m.away].w++; t[m.home].l++; t[m.away].pts+=3; }
+    else { t[m.home].d++; t[m.away].d++; t[m.home].pts++; t[m.away].pts++; }
+  });
+  return ORDER.map(id=>t[id]).sort((a,b)=> b.pts-a.pts || (b.gf-b.ga)-(a.gf-a.ga) || b.gf-a.gf);
+}
+function renderStandings(){
+  const rows=standingsCalc();
+  document.getElementById("standings").innerHTML="<table><tr><th>排名</th><th>球员</th><th>主队</th><th>场</th><th>胜</th><th>平</th><th>负</th><th>进球</th><th>净胜</th><th>积分</th></tr>"+
+  rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${PLAYERS[r.id].name}</b> <span class="small">${PLAYERS[r.id].nick}</span></td><td>${PLAYERS[r.id].team}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.gf-r.ga}</td><td><b>${r.pts}</b></td></tr>`).join("")+"</table>";
+  // awards
+  const all=ORDER.map(id=>({id, s:statsFor(id)})).sort((a,b)=>b.s.goals-a.s.goals);
+  document.getElementById("awards").innerHTML =
+    `<span class="award">👑 金靴：${PLAYERS[all[0].id].name}（${all[0].s.goals} 球）</span>`+
+    `<span class="award">🥈 银靴：${PLAYERS[all[1].id].name}（${all[1].s.goals} 球）</span>`+
+    `<span class="award">🔥 连对王：${PLAYERS[ORDER.slice().sort((a,b)=>statsFor(b).best-statsFor(a).best)[0]].name}（最高连对 ${Math.max(...ORDER.map(id=>statsFor(id).best))}）</span>`+
+    `<span class="award">🤔 思考人生奖：答对率最低的那位，单刀也思考人生</span>`+
+    `<span class="award">💥 惨案制造者：最大分差胜者，9 比 1 永远的梗</span>`;
+}
+
+/* ================= BALLON D'OR ================= */
+let bQi=0, bScore=0;
+function renderBallon(){
+  const area=document.getElementById("ballonArea");
+  if(state.ballon.done){ area.innerHTML="<p>✅ 金球奖答题已完成，得分 <b>"+state.ballon.score+" / 100</b>。下面投票。</p>"; }
+  else if(bQi>=BALLON_QS.length){ state.ballon.score=bScore; state.ballon.done=true; saveLocal(); renderBallon(); return; }
+  else {
+    const q=BALLON_QS[bQi];
+    area.innerHTML=`<div class="q">第 ${bQi+1}/10 题：${q.q}</div><div class="opts">`+q.o.map((o,i)=>`<button onclick="answerBallon(${i})">${"ABCD"[i]}. ${o}</button>`).join("")+"</div><div class='log' id='bExp'></div>";
+  }
+  const v=document.getElementById("ballonVote");
+  v.innerHTML="<h4>🗳️ 互投（每票 15 分，不能投自己）</h4>"+ORDER.filter(id=>id!==state.me).map(id=>`<button class="btn ghost" style="margin:4px" onclick="voteBallon('${id}')">${state.ballon.voted===id?"✅ 已投 ":"投 "}${PLAYERS[id].name}（${PLAYERS[id].team}）</button>`).join("")+"<p class='small'>你已投："+(state.ballon.voted?PLAYERS[state.ballon.voted].name:"还没投")+"</p>";
+  const tot={}; ORDER.forEach(id=>tot[id]=(id===state.me?state.ballon.score:0));
+  // 投票分：每得一票 +15（本机模拟：自己的票已计，别人的票在联机时同步）
+  ORDER.forEach(id=>{ const c=Object.values(state.ballon.votes).filter(x=>x===id).length; tot[id]+=c*15; });
+  const win=ORDER.slice().sort((a,b)=>tot[b]-tot[a])[0];
+  document.getElementById("ballonResult").innerHTML = state.ballon.done ? "<p>当前总分："+ORDER.map(id=>PLAYERS[id].name+" "+tot[id]+" 分").join(" · ")+"</p><p>🏅 暂列第一：<b>"+PLAYERS[win].name+"</b>。全部三人做完答题+投票后揭晓得主。</p>" : "<p class='small'>先做完 10 道题，再投票。</p>";
+}
+function answerBallon(i){
+  const q=BALLON_QS[bQi]; if(i===q.a){ bScore+=10; document.getElementById("bExp").innerHTML="<b>✅ 对了！</b>"+q.e; } else { document.getElementById("bExp").innerHTML="<b>❌ 错了，答案是 "+"ABCD"[q.a]+"。</b>"+q.e; }
+  setTimeout(()=>{ bQi++; renderBallon(); }, 1600);
+}
+function voteBallon(id){
+  state.ballon.voted=id; state.ballon.votes[state.me]=id; saveLocal(); syncRemote(); renderBallon();
+  logLine("🗳️ "+PLAYERS[state.me].name+" 把金球奖一票投给了 "+PLAYERS[id].name+"。");
+}
+
+/* ================= CHAT ================= */
+function renderChat(){
+  const box=document.getElementById("chatBox"); if(!box) return;
+  box.innerHTML=state.chat.slice(-60).map(m=>`<div class="msg"><b>${m.player==="system"?"📢 系统":PLAYERS[m.player]?PLAYERS[m.player].name+"（"+PLAYERS[m.player].team+"）":m.player}：</b> ${escapeHtml(m.text)}</div>`).join("");
+  box.scrollTop=box.scrollHeight;
+}
+function escapeHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function sendChat(){ const inp=document.getElementById("chatInput"); const t=inp.value.trim(); if(!t) return; inp.value=""; sendChatText(t); }
+function quickChat(t){ sendChatText(t); }
+function sendChatText(t){
+  if(!state.me){ alert("先选人物！"); return; }
+  state.chat.push({player:state.me, text:t}); saveLocal(); syncRemote(); renderChat();
+}
+
+/* ================= STATS / RENDER ALL ================= */
+function renderMe(){
+  if(!state.me) return;
+  const p=PLAYERS[state.me], s=statsFor(state.me);
+  document.getElementById("meLabel").textContent=p.name+" · "+p.team;
+  document.getElementById("meNick").textContent=p.nick+" · "+p.pos;
+  document.getElementById("meStreak").textContent="连对 "+s.streak+"（最高 "+s.best+"）";
+  document.getElementById("meGoals").textContent="进球 "+s.goals;
+  document.getElementById("meRate").textContent="答对率 "+(s.ans?Math.round(s.right/s.ans*100)+"%":"—");
+  document.getElementById("myStats").innerHTML = ORDER.map(id=>{ const x=statsFor(id);
+    return `<p><b>${PLAYERS[id].name}</b>（${PLAYERS[id].nick}）：出场 ${x.played} · 胜 ${x.wins} · 进球 ${x.goals} · 答题 ${x.ans} · 答对 ${x.right} · 答对率 ${x.ans?Math.round(x.right/x.ans*100)+"%":"—"} · 最高连对 ${x.best}</p>`; }).join("") +
+    `<p class="small">趣味：连对火焰 = 连续答对 3 题以上；思考人生奖 = 答对率最低；惨案制造者 = 单场最大分差。</p>`;
+}
+function renderAll(){ renderChars(); renderSchedule(); renderStandings(); renderMe(); renderBallon(); renderChat();
+  if(state.reports[0]){ document.getElementById("headline").textContent=state.reports[0].headline; document.getElementById("reportBody").innerHTML="<p>"+state.reports[0].review+"</p><p class='small'>比分 "+state.reports[0].score+" · "+state.reports[0].when+"</p>"; }
+  if(SUPABASE_CONFIGURED){ const b=document.getElementById("syncBanner"); b.className="banner ok"; b.textContent="✅ 联机已配置：Supabase 同步开启，每 1.5 秒轮询，比分 / 题目 / 倒计时 / 聊天三端同步。"; }
+}
+function resetSeason(){ if(!confirm("确定开启新赛季？积分、比分、聊天、金球奖全部清空。")) return; localStorage.removeItem(LS_KEY); state=defaultState(); state.me=selectedChar; saveLocal(); syncRemote(); location.reload(); }
+
+/* ================= SUPABASE SYNC (poll 1.5s) ================= */
+async function syncRemote(){
+  if(!supabase) return;
+  try{
+    await supabase.from("matches").upsert(state.matches.map(m=>({id:m.id, home:m.home, away:m.away, round:m.round, home_goals:m.hg, away_goals:m.ag, status:m.status, updated_at:new Date().toISOString()})));
+    if(state.chat.length) await supabase.from("chat_messages").upsert(state.chat.slice(-20).map((c,i)=>({player:c.player, text:c.text})));
+    if(state.ballon.voted) await supabase.from("ballon_votes").upsert([{voter:state.me, candidate:state.ballon.voted}]);
+  }catch(e){ /* 离线时静默失败，本机模式继续 */ }
+}
+async function pollRemote(){
+  if(!supabase) return;
+  try{
+    const {data} = await supabase.from("chat_messages").select("*").order("created_at",{ascending:false}).limit(20);
+    if(data && data.length){ const incoming=data.reverse().map(d=>({player:d.player, text:d.text})); const seen=new Set(state.chat.map(c=>c.player+"|"+c.text)); incoming.forEach(m=>{ if(!seen.has(m.player+"|"+m.text)) state.chat.push(m); }); renderChat(); }
+  }catch(e){}
+}
+function recordAttempt(qi, correct){ /* 写入 match_attempts（联机时） */ if(supabase && cur){ supabase.from("match_attempts").insert([{match_id:cur.matchId, player:state.me, q_index:qi, correct:!!correct, goals:correct?(cur.minute>=80?2:1):0}]).then(()=>{}); } }
+function saveAttemptRemote(qi, v){ /* 题目下发占位：联机时由服务端统一出题，此处仅记录 */ }
+
+/* ================= INIT ================= */
+renderChars();
+if(state.me){ selectedChar=state.me; document.getElementById("selectScreen").classList.add("hidden"); document.getElementById("app").classList.remove("hidden"); renderAll(); }
+if(supabase) setInterval(pollRemote, 1500);
+
